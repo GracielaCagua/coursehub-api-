@@ -398,7 +398,15 @@ Los recursos Authentication, Courses, Enrollments y Students incluyen sus DTO, r
 1. Inicia la API local con `npm run start:dev`.
 2. Abre `http://localhost:3000/docs` y señala el login, `GET /v1/courses` y `GET /v1/auth/me`. En `POST /v1/courses`, revisa el esquema `bearerAuth` y las respuestas `401` y `403`.
 3. Importa `postman/collections/coursehub-local.postman_collection.json` en Postman y selecciona el entorno `postman/environments/coursehub-local.postman_environment.json`.
-4. Completa `email` y `password` solo en las variables locales de Postman con una cuenta de práctica docente o administradora. Ejecuta las solicitudes en orden: login, cursos públicos, identidad protegida y creación protegida. El token se guarda automáticamente como variable de entorno.
+4. Completa `email` y `password` solo en las variables locales de Postman con una cuenta de práctica docente o administradora. Ejecuta las solicitudes en orden: registro de práctica, login, cursos públicos, identidad protegida, creación protegida y rechazo sin token. El token se guarda automáticamente como variable de entorno.
 5. No exportes ni confirmes un entorno que contenga contraseña o token. El archivo de entorno de ejemplo contiene valores sensibles vacíos.
 
 El conjunto e2e verifica `/docs-json`, la versión de OpenAPI, las rutas `/v1` y los requisitos de seguridad junto con las respuestas HTTP reales.
+
+## Sesión 28 · Versionado e integración con un cliente
+
+El versionado URI se configura antes de generar OpenAPI y usa `/v1` en los endpoints de negocio. La colección Postman importa solicitudes de registro y login, lectura pública, lectura protegida y escritura protegida. El registro genera un correo aleatorio `example.test` y una contraseña efímera para no guardar datos personales o credenciales en el repositorio.
+
+La solicitud de registro genera una cuenta estudiantil aleatoria en la base local y no la elimina automáticamente; ejecútala solo cuando quieras comprobar el registro. La solicitud final `Comprobar rechazo sin token (401)` desactiva explícitamente la autenticación y ejecuta `GET /v1/auth/me`. Sus pruebas verifican el estado HTTP `401` y el formato `{ statusCode, message, error }` que devuelve el filtro global. Para la escritura permitida, configura localmente una cuenta con rol docente o administrador.
+
+La prueba e2e también comprueba `403` cuando un estudiante autenticado intenta crear un curso. Ejecuta `npm run test:e2e -- --runInBand` para verificar el contrato y ambos resultados de autorización contra la base de pruebas.

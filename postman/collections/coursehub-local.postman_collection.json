@@ -7,6 +7,55 @@
   },
   "item": [
     {
+      "name": "0. Registrar una cuenta de práctica",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const runId = pm.variables.replaceIn('{{$guid}}');",
+              "pm.collectionVariables.set('registrationEmail', 'coursehub-' + runId + '@example.test');",
+              "pm.collectionVariables.set('registrationPassword', 'P' + runId);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El registro responde 201 y crea una cuenta de práctica', function () {",
+              "  pm.response.to.have.status(201);",
+              "  pm.expect(pm.response.json().role).to.eql('student');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{registrationEmail}}\",\n  \"password\": \"{{registrationPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/v1/auth/register",
+        "description": "Crea una cuenta estudiantil aleatoria de práctica en la base local. No se elimina automáticamente; ejecútala solo para comprobar el registro."
+      },
+      "response": []
+    },
+    {
       "name": "1. Login con cuenta docente de práctica",
       "event": [
         {
@@ -108,6 +157,37 @@
         },
         "url": "{{baseUrl}}/v1/courses",
         "description": "Requiere una cuenta con rol teacher o admin. El contrato documenta 201, 400, 401 y 403."
+      },
+      "response": []
+    },
+    {
+      "name": "5. Comprobar rechazo sin token (401)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('La ruta protegida rechaza la solicitud sin token (401)', function () {",
+              "  pm.response.to.have.status(401);",
+              "});",
+              "pm.test('El cliente recibe el formato de error documentado', function () {",
+              "  const body = pm.response.json();",
+              "  pm.expect(body.statusCode).to.eql(401);",
+              "  pm.expect(body.message).to.be.a('string');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/auth/me",
+        "description": "No envía Authorization y comprueba que el cliente recibe y valida el error 401."
       },
       "response": []
     }

@@ -83,7 +83,46 @@ describe('CourseHub API (e2e)', () => {
     return request(app.getHttpServer())
       .post('/v1/courses')
       .send({ title: 'E2E course', level: 'beginner' })
-      .expect(401);
+      .expect(401)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          statusCode: 401,
+          error: 'UnauthorizedException',
+          message: expect.any(String),
+        });
+      });
+  });
+
+  it('POST /courses rejects an authenticated student with 403', async () => {
+    const users = app.get(DataSource).getRepository(User);
+    const email = `e2e-${randomUUID()}@example.test`;
+    testUserEmail = email;
+
+    const student = await users.save(
+      users.create({
+        email,
+        passwordHash: 'not-used-by-this-test',
+        role: UserRole.STUDENT,
+      }),
+    );
+    const token = await app.get(JwtService).signAsync({
+      sub: student.id,
+      email: student.email,
+      role: student.role,
+    });
+
+    await request(app.getHttpServer())
+      .post('/v1/courses')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ title: 'E2E forbidden course', level: 'beginner' })
+      .expect(403)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          statusCode: 403,
+          error: 'Forbidden',
+          message: expect.any(String),
+        });
+      });
   });
 
   it('publishes the v1 routes and Bearer security in the OpenAPI contract', async () => {
