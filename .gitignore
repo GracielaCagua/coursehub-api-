@@ -43,6 +43,7 @@ dist
 .env.test.local
 .env.production.local
 .env.local
+/thunder/coursehub-local.env.json
 
 # temp directory
 .temp

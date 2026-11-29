@@ -1,0 +1,115 @@
+{
+  "info": {
+    "_postman_id": "95c85973-987c-4c84-9fd0-1e85e6bd2653",
+    "name": "CourseHub API - local",
+    "description": "Flujo local de login, lectura pública y acceso protegido. Completa las variables en un entorno local; no guardes contraseñas en esta colección.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Login con cuenta docente de práctica",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('El login responde 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "const body = pm.response.json();",
+              "if (body.accessToken) {",
+              "  pm.environment.set('accessToken', body.accessToken);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/v1/auth/login",
+        "description": "Inicia sesión con una cuenta docente de práctica. El token se guarda en la variable local accessToken."
+      },
+      "response": []
+    },
+    {
+      "name": "2. Leer cursos públicos",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/courses",
+        "description": "Ruta pública. La respuesta incluye items y metadatos de paginación."
+      },
+      "response": []
+    },
+    {
+      "name": "3. Leer identidad protegida",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v1/auth/me",
+        "description": "Requiere el Bearer JWT generado por la solicitud de login."
+      },
+      "response": []
+    },
+    {
+      "name": "4. Crear curso protegido (docente o admin)",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Curso de práctica desde Postman\",\n  \"level\": \"beginner\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/v1/courses",
+        "description": "Requiere una cuenta con rol teacher o admin. El contrato documenta 201, 400, 401 y 403."
+      },
+      "response": []
+    }
+  ]
+}
