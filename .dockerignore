@@ -1,0 +1,16 @@
+node_modules
+dist
+coverage
+test
+.git
+.github
+.vscode
+.env
+.env.*
+*.local
+*.tsbuildinfo
+*.log
+.postman
+postman
+thunder
+requests

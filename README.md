@@ -222,6 +222,58 @@ Los parámetros inválidos responden 400 sin llegar al repositorio.
 
 Las variables se validan con Joi al iniciar. Si falta una obligatoria o tiene un valor inválido, la API no arranca e indica cuál es.
 
+## Sesión 29 · Imagen Docker multietapa
+
+La imagen separa compilación y ejecución: la etapa final instala únicamente dependencias de producción, copia `dist` y ejecuta el proceso con el usuario no privilegiado `node`. `.dockerignore` excluye dependencias locales, pruebas, resultados de compilación y archivos de entorno del contexto de construcción.
+
+### Ejecutar el entorno local de práctica
+
+Se requiere Docker Desktop con Docker Compose. Desde la raíz de `coursehub-api`:
+
+1. Crea el archivo local de variables:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Edita `.env`: reemplaza `DB_PASSWORD` y `JWT_SECRET` por valores locales de práctica. Usa un secreto JWT aleatorio de al menos 32 caracteres. No compartas ni confirmes `.env`.
+3. Construye la imagen e inicia la API junto con PostgreSQL:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+4. Comprueba el endpoint público y consulta los logs:
+
+   ```powershell
+   curl.exe -i http://localhost:3000/v1
+   docker compose logs -f api
+   ```
+
+   La ruta `/v1` debe responder `200`. Detén el flujo de logs con `Ctrl+C`; los contenedores continúan ejecutándose.
+
+5. Para detener el entorno conserva los datos de PostgreSQL:
+
+   ```powershell
+   docker compose down
+   ```
+
+   Para reiniciar la base de práctica desde cero, elimina también el volumen con `docker compose down --volumes`.
+
+El Compose de esta sesión es solo para práctica local: usa `NODE_ENV=development` para crear el esquema automáticamente en la base desechable. La imagen final establece `NODE_ENV=production`, donde `synchronize` queda desactivado; antes de usarla con una base nueva se debe aplicar el esquema de producción mediante un proceso de migraciones. El proyecto todavía no incluye migraciones.
+
+### Construcción y configuración externa
+
+Para construir solo la imagen:
+
+```powershell
+docker build -t coursehub-api:local .
+```
+
+Al ejecutar la imagen fuera de Compose, proporciona las mismas variables requeridas por Joi (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `JWT_SECRET`) junto con las opcionales documentadas arriba. Por ejemplo, configura `DB_HOST` con un host alcanzable desde el contenedor (no `localhost` si PostgreSQL está en el host) y ejecuta `docker run --env-file .env -e NODE_ENV=production -p 3000:3000 coursehub-api:local`. La imagen no contiene `.env` ni valores de secretos.
+
+No uses las credenciales de práctica en producción. Configura los secretos desde el entorno de ejecución autorizado y usa TLS para las conexiones externas.
+
 ### Política por ambiente
 
 | Ambiente              | `synchronize`                                                               |
