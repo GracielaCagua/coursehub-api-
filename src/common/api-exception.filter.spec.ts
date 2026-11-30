@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 import { ArgumentsHost, Logger, NotFoundException } from '@nestjs/common';
+import { GraphQLError } from 'graphql';
 import { ApiExceptionFilter } from './api-exception.filter';
 
 describe('ApiExceptionFilter', () => {
@@ -8,8 +9,12 @@ describe('ApiExceptionFilter', () => {
     json: jest.fn(),
   };
   const host = {
+    getType: () => 'http',
     switchToHttp: () => ({ getResponse: () => response }),
   } as ArgumentsHost;
+  const graphqlHost = {
+    getType: () => 'graphql',
+  } as unknown as ArgumentsHost;
   const filter = new ApiExceptionFilter();
 
   beforeEach(() => {
@@ -42,6 +47,44 @@ describe('ApiExceptionFilter', () => {
       error: 'Internal Server Error',
     });
     expect(JSON.stringify(response.json.mock.calls)).not.toContain('secret');
+    logger.mockRestore();
+  });
+
+  it('formats HTTP exceptions as GraphQL errors without using an HTTP response', () => {
+    let graphqlError: unknown;
+
+    try {
+      filter.catch(new NotFoundException('Course not found'), graphqlHost);
+    } catch (error) {
+      graphqlError = error;
+    }
+
+    expect(graphqlError).toBeInstanceOf(GraphQLError);
+    expect(graphqlError).toMatchObject({
+      message: 'Course not found',
+      extensions: { code: 'Not Found', statusCode: 404 },
+    });
+    expect(response.status).not.toHaveBeenCalled();
+  });
+
+  it('hides unexpected GraphQL exception details', () => {
+    const logger = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    let graphqlError: unknown;
+
+    try {
+      filter.catch(new Error('database connection secret'), graphqlHost);
+    } catch (error) {
+      graphqlError = error;
+    }
+
+    expect(graphqlError).toBeInstanceOf(GraphQLError);
+    expect(graphqlError).toMatchObject({
+      message: 'Internal server error',
+      extensions: { statusCode: 500 },
+    });
+    expect(String(graphqlError)).not.toContain('secret');
     logger.mockRestore();
   });
 });

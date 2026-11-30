@@ -1,8 +1,11 @@
 import { Logger, MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { GraphQLModule } from '@nestjs/graphql';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { Request, Response } from 'express';
 import * as Joi from 'joi';
 
 import { CoursesModule } from './courses/courses.module';
@@ -11,6 +14,7 @@ import { EnrollmentsModule } from './enrollments/enrollments.module';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { RequestLoggingMiddleware } from './common/request-logging.middleware';
+import { GraphqlThrottlerGuard } from './common/graphql-throttler.guard';
 
 @Module({
   imports: [
@@ -37,6 +41,17 @@ import { RequestLoggingMiddleware } from './common/request-logging.middleware';
         JWT_EXPIRES_IN: Joi.string()
           .pattern(/^\d+(ms|s|m|h|d|w|y)$/)
           .default('15m'),
+      }),
+    }),
+
+    GraphQLModule.forRoot<ApolloDriverConfig>({
+      driver: ApolloDriver,
+      autoSchemaFile: true,
+      path: '/graphql',
+      introspection: process.env.NODE_ENV !== 'production',
+      context: ({ req, res }: { req: Request; res: Response }) => ({
+        req,
+        res,
       }),
     }),
 
@@ -82,7 +97,7 @@ import { RequestLoggingMiddleware } from './common/request-logging.middleware';
     UsersModule,
     AuthModule,
   ],
-  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+  providers: [{ provide: APP_GUARD, useClass: GraphqlThrottlerGuard }],
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

@@ -462,3 +462,26 @@ El versionado URI se configura antes de generar OpenAPI y usa `/v1` en los endpo
 La solicitud de registro genera una cuenta estudiantil aleatoria en la base local y no la elimina automáticamente; ejecútala solo cuando quieras comprobar el registro. La solicitud final `Comprobar rechazo sin token (401)` desactiva explícitamente la autenticación y ejecuta `GET /v1/auth/me`. Sus pruebas verifican el estado HTTP `401` y el formato `{ statusCode, message, error }` que devuelve el filtro global. Para la escritura permitida, configura localmente una cuenta con rol docente o administrador.
 
 La prueba e2e también comprueba `403` cuando un estudiante autenticado intenta crear un curso. Ejecuta `npm run test:e2e -- --runInBand` para verificar el contrato y ambos resultados de autorización contra la base de pruebas.
+
+## Sesión 30 · Carga básica y extensión GraphQL
+
+### Hipótesis y límites de la prueba de carga
+
+Hipótesis de práctica: en el entorno local de Docker, una serie de 12 solicitudes a `GET /v1/courses`, con un máximo de dos solicitudes simultáneas, completa sin errores HTTP. El script registra los estados y las latencias mínima, media, p95 y máxima. Este resultado describe únicamente esta ejecución; no certifica capacidad ni rendimiento de producción.
+
+Ejecuta `npm run test:load`. El script tiene la URL de destino fija en `127.0.0.1`, realiza como máximo 12 solicitudes y aplica un timeout de cinco segundos; no permite dirigir la carga a servicios externos. La API limita solicitudes a 20 por minuto, por lo que espera al menos un minuto antes de repetir la medición. Guarda la salida JSON como evidencia junto con el entorno local utilizado.
+
+### Consulta GraphQL de cursos
+
+La extensión añade una consulta pública `courses` en `POST /graphql`, en paralelo al endpoint REST existente. Reutiliza `CoursesService`, devuelve como máximo los diez cursos de la primera página y solo expone `id`, `title`, `level` e `isPublished`. El límite global de solicitudes de la API también aplica a GraphQL; la introspección se desactiva en producción.
+
+Reconstruye el entorno local con `docker compose up --build -d` y comprueba la consulta en PowerShell:
+
+```powershell
+$graphqlBody = @{ query = '{ courses { id title level isPublished } }' } | ConvertTo-Json -Compress
+Invoke-RestMethod -Uri 'http://localhost:3000/graphql' -Method Post -ContentType 'application/json' -Body $graphqlBody
+```
+
+La respuesta debe incluir `data.courses`. La prueba del resolver verifica que se usan los valores de paginación por defecto y que la respuesta GraphQL no expone campos adicionales del modelo.
+
+Valida con `npm test -- --runInBand src/courses/graphql/courses.resolver.spec.ts`, `npm run build` y, con el entorno local iniciado, `npm run test:load`.
