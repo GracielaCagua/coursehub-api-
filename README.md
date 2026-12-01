@@ -485,3 +485,21 @@ Invoke-RestMethod -Uri 'http://localhost:3000/graphql' -Method Post -ContentType
 La respuesta debe incluir `data.courses`. La prueba del resolver verifica que se usan los valores de paginación por defecto y que la respuesta GraphQL no expone campos adicionales del modelo.
 
 Valida con `npm test -- --runInBand src/courses/graphql/courses.resolver.spec.ts`, `npm run build` y, con el entorno local iniciado, `npm run test:load`.
+
+## Sesión 31 · Revisión integral y corrección priorizada
+
+| Riesgo identificado | Impacto | Esfuerzo | Decisión |
+| ------------------- | ------- | -------- | -------- |
+| Pruebas unitarias de estudiantes no configuraban sus dependencias y la prueba de estado esperaba el texto predeterminado de NestJS | Alto | Bajo | Corregido en esta sesión con dobles de prueba y una expectativa alineada con el mensaje actual |
+| No hay un workflow de GitHub Actions que ejecute las validaciones en cada cambio | Alto | Medio | Pendiente; automatizar lint, pruebas y build |
+| No hay migraciones TypeORM para crear o actualizar el esquema en producción | Alto | Alto | Pendiente; Docker Compose sigue siendo un procedimiento de práctica local |
+
+La corrección seleccionada mantiene las reglas de negocio intactas: las pruebas de estudiantes ahora inyectan un servicio/repositorio simulado y verifican la delegación de filtros y el filtrado por estado activo. La prueba del controlador de estado espera el mensaje que la API devuelve actualmente.
+
+### Guion de demostración actualizado
+
+1. Ejecuta `npm test -- --runInBand` y muestra que la suite unitaria termina sin fallos.
+2. Ejecuta `npm run lint` y `npm run build` para mostrar las verificaciones estáticas y la compilación.
+3. Con PostgreSQL de pruebas y `.env.test.local` configurados, ejecuta `npm run test:e2e -- --runInBand`; muestra el acceso público, los rechazos `401`/`403` y la escritura permitida.
+4. Presenta `/docs` y la consulta GraphQL `courses`; explica que GraphQL reutiliza `CoursesService` y limita los campos expuestos.
+5. Expón los límites pendientes: no hay CI configurado ni migraciones de producción. No presentes el Compose local como despliegue de producción.
