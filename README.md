@@ -179,7 +179,7 @@ Los parámetros inválidos responden 400 sin llegar al repositorio.
 
 ### Requisitos
 
-- Node.js 20 o superior
+- Node.js 22.15 o superior
 - PostgreSQL 14 o superior, con una base de datos llamada `coursehub`
 
 ### Pasos para iniciar
