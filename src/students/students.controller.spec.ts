@@ -1,12 +1,16 @@
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { StudentsController } from './students.controller';
+import { FilterStudentDto } from './dto/filter-student.dto';
+import type { Student } from './entities/student.entity';
 import { StudentsService } from './students.service';
 
 describe('StudentsController', () => {
   let controller: StudentsController;
   const studentsService = {
-    findAll: jest.fn(),
+    findAll: jest.fn<
+      (filters?: FilterStudentDto) => Promise<Student[]>
+    >(),
   };
 
   beforeEach(async () => {

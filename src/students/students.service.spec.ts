@@ -7,7 +7,7 @@ import { StudentsService } from './students.service';
 describe('StudentsService', () => {
   let service: StudentsService;
   const studentsRepository = {
-    find: jest.fn(),
+    find: jest.fn<() => Promise<Student[]>>(),
   };
 
   const students: Student[] = [
