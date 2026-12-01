@@ -1,31 +1,34 @@
 ## CourseHub API — Cursos, Estudiantes y Matrículas
 
-API construida con NestJS que administra **Cursos**, **Estudiantes** y **Matrículas** usando listas en memoria (sin base de datos). Incluye `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`) y Pipes para validar identificadores de ruta.
+API construida con NestJS y PostgreSQL que administra **Cursos**, **Estudiantes**, **Matrículas** y autenticación JWT. Los endpoints de negocio usan el prefijo de versión `/v1`. Incluye `ValidationPipe` global (`whitelist`, `forbidNonWhitelisted`, `transform`) y Pipes para validar identificadores de ruta.
 
 ### Endpoints
 
-| Módulo      | Método | Ruta                               | Descripción                                                           |
-| ----------- | ------ | ---------------------------------- | --------------------------------------------------------------------- |
-| Cursos      | GET    | `/courses`                         | Lista cursos, filtro opcional `?level=`                               |
-| Cursos      | GET    | `/courses/:id`                     | Obtiene un curso por id                                               |
-| Cursos      | POST   | `/courses`                         | Crea un curso (admin o docente autenticado)                           |
-| Cursos      | PATCH  | `/courses/:id`                     | Actualiza el administrador o el docente propietario                   |
-| Cursos      | DELETE | `/courses/:id`                     | Elimina un curso (solo admin autenticado)                             |
-| Estudiantes | POST   | `/students`                        | Crea un estudiante                                                    |
-| Estudiantes | GET    | `/students`                        | Lista estudiantes, filtros combinables `?career=&semester=&isActive=` |
-| Estudiantes | GET    | `/students/:id`                    | Obtiene un estudiante por id                                          |
-| Estudiantes | PATCH  | `/students/:id`                    | Actualiza un estudiante                                               |
-| Estudiantes | DELETE | `/students/:id`                    | Elimina un estudiante (solo si está activo)                           |
-| Estudiantes | PATCH  | `/students/:id/status`             | Cambia el estado activo/inactivo                                      |
-| Matrículas  | POST   | `/enrollments`                     | Registra una matrícula                                                |
-| Matrículas  | GET    | `/enrollments`                     | Lista matrículas, filtros combinables `?studentId=&courseId=`         |
-| Matrículas  | GET    | `/students/:studentId/enrollments` | Matrículas de un estudiante                                           |
-| Matrículas  | GET    | `/courses/:courseId/enrollments`   | Matrículas de un curso                                                |
-| Matrículas  | DELETE | `/enrollments/:id`                 | Cancela una matrícula                                                 |
+| Módulo          | Método | Ruta                   | Acceso                                               |
+| --------------- | ------ | ---------------------- | ---------------------------------------------------- |
+| Estado          | GET    | `/v1`                  | Público                                              |
+| Bienvenida      | GET    | `/v1/welcome`          | Público                                              |
+| Autenticación   | POST   | `/v1/auth/register`    | Público                                              |
+| Autenticación   | POST   | `/v1/auth/login`       | Público                                              |
+| Autenticación   | GET    | `/v1/auth/me`          | Bearer JWT                                           |
+| Cursos          | GET    | `/v1/courses`          | Público; filtros y paginación                        |
+| Cursos          | GET    | `/v1/courses/:id`      | Público                                              |
+| Cursos          | POST   | `/v1/courses`          | Bearer JWT; docente o admin                          |
+| Cursos          | PATCH  | `/v1/courses/:id`      | Bearer JWT; docente propietario o admin              |
+| Cursos          | DELETE | `/v1/courses/:id`      | Bearer JWT; admin                                    |
+| Estudiantes     | POST   | `/v1/students`         | Público                                              |
+| Estudiantes     | GET    | `/v1/students`         | Público; filtros                                     |
+| Estudiantes     | GET    | `/v1/students/:id`     | Público                                              |
+| Estudiantes     | PATCH  | `/v1/students/:id`     | Público                                              |
+| Estudiantes     | DELETE | `/v1/students/:id`     | Público                                              |
+| Estudiantes     | PATCH  | `/v1/students/:id/status` | Público                                           |
+| Matrículas      | POST   | `/v1/enrollments`      | Bearer JWT                                           |
+| Matrículas      | GET    | `/v1/enrollments`      | Público; filtros y paginación                        |
+| Matrículas      | DELETE | `/v1/enrollments/:id`  | Público                                              |
 
 ### Reglas de negocio de Matrículas
 
-Antes de registrar una matrícula (`POST /enrollments`), el servicio valida en orden:
+Antes de registrar una matrícula (`POST /v1/enrollments`), el servicio valida en orden:
 
 1. Que el **estudiante exista** (404 si no).
 2. Que el **curso exista** (404 si no).
@@ -37,7 +40,7 @@ Antes de registrar una matrícula (`POST /enrollments`), el servicio valida en o
 **Matrícula válida**
 
 ```http
-POST /enrollments
+POST /v1/enrollments
 Content-Type: application/json
 
 { "studentId": 1, "courseId": 1 }
@@ -51,7 +54,7 @@ Content-Type: application/json
 **Matrícula duplicada**
 
 ```http
-POST /enrollments
+POST /v1/enrollments
 { "studentId": 1, "courseId": 1 }
 ```
 
@@ -67,7 +70,7 @@ POST /enrollments
 **Estudiante inactivo**
 
 ```http
-POST /enrollments
+POST /v1/enrollments
 { "studentId": 2, "courseId": 1 }
 ```
 
@@ -83,7 +86,7 @@ POST /enrollments
 **Curso inexistente**
 
 ```http
-POST /enrollments
+POST /v1/enrollments
 { "studentId": 1, "courseId": 999 }
 ```
 
@@ -99,7 +102,7 @@ POST /enrollments
 **Filtros combinables**
 
 ```http
-GET /enrollments?studentId=1
+GET /v1/enrollments?studentId=1
 ```
 
 ```json
@@ -110,7 +113,7 @@ GET /enrollments?studentId=1
 **Cancelar una matrícula**
 
 ```http
-DELETE /enrollments/1
+DELETE /v1/enrollments/1
 ```
 
 ```json
@@ -121,7 +124,7 @@ DELETE /enrollments/1
 **Cancelar una matrícula inexistente**
 
 ```http
-DELETE /enrollments/1
+DELETE /v1/enrollments/1
 ```
 
 ```json
@@ -141,10 +144,10 @@ DELETE /enrollments/1
 
 ## Sesión 11 · Filtros, paginación y ordenamiento
 
-`GET /courses` acepta: `level`, `isPublished`, `page` (≥1, por defecto 1), `limit` (1–50, por defecto 10), `sortBy` (`id` | `title` | `level`) y `order` (`ASC` | `DESC`).
+`GET /v1/courses` acepta: `level`, `isPublished`, `page` (≥1, por defecto 1), `limit` (1–50, por defecto 10), `sortBy` (`id` | `title` | `level`) y `order` (`ASC` | `DESC`).
 
 ```http
-GET /courses?page=1&limit=3&sortBy=title&order=asc
+GET /v1/courses?page=1&limit=3&sortBy=title&order=asc
 ```
 
 ```json
@@ -219,6 +222,58 @@ Los parámetros inválidos responden 400 sin llegar al repositorio.
 
 Las variables se validan con Joi al iniciar. Si falta una obligatoria o tiene un valor inválido, la API no arranca e indica cuál es.
 
+## Sesión 29 · Imagen Docker multietapa
+
+La imagen separa compilación y ejecución: la etapa final instala únicamente dependencias de producción, copia `dist` y ejecuta el proceso con el usuario no privilegiado `node`. `.dockerignore` excluye dependencias locales, pruebas, resultados de compilación y archivos de entorno del contexto de construcción.
+
+### Ejecutar el entorno local de práctica
+
+Se requiere Docker Desktop con Docker Compose. Desde la raíz de `coursehub-api`:
+
+1. Crea el archivo local de variables:
+
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+
+2. Edita `.env`: reemplaza `DB_PASSWORD` y `JWT_SECRET` por valores locales de práctica. Usa un secreto JWT aleatorio de al menos 32 caracteres. No compartas ni confirmes `.env`.
+3. Construye la imagen e inicia la API junto con PostgreSQL:
+
+   ```powershell
+   docker compose up --build -d
+   ```
+
+4. Comprueba el endpoint público y consulta los logs:
+
+   ```powershell
+   curl.exe -i http://localhost:3000/v1
+   docker compose logs -f api
+   ```
+
+   La ruta `/v1` debe responder `200`. Detén el flujo de logs con `Ctrl+C`; los contenedores continúan ejecutándose.
+
+5. Para detener el entorno conserva los datos de PostgreSQL:
+
+   ```powershell
+   docker compose down
+   ```
+
+   Para reiniciar la base de práctica desde cero, elimina también el volumen con `docker compose down --volumes`.
+
+El Compose de esta sesión es solo para práctica local: usa `NODE_ENV=development` para crear el esquema automáticamente en la base desechable. La imagen final establece `NODE_ENV=production`, donde `synchronize` queda desactivado; antes de usarla con una base nueva se debe aplicar el esquema de producción mediante un proceso de migraciones. El proyecto todavía no incluye migraciones.
+
+### Construcción y configuración externa
+
+Para construir solo la imagen:
+
+```powershell
+docker build -t coursehub-api:local .
+```
+
+Al ejecutar la imagen fuera de Compose, proporciona las mismas variables requeridas por Joi (`DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` y `JWT_SECRET`) junto con las opcionales documentadas arriba. Por ejemplo, configura `DB_HOST` con un host alcanzable desde el contenedor (no `localhost` si PostgreSQL está en el host) y ejecuta `docker run --env-file .env -e NODE_ENV=production -p 3000:3000 coursehub-api:local`. La imagen no contiene `.env` ni valores de secretos.
+
+No uses las credenciales de práctica en producción. Configura los secretos desde el entorno de ejecución autorizado y usa TLS para las conexiones externas.
+
 ### Política por ambiente
 
 | Ambiente              | `synchronize`                                                               |
@@ -253,21 +308,21 @@ export class AddCreditsToCourses1729200000000 implements MigrationInterface {
 
 | Método | Ruta             | Éxito                                                       | Errores                                         |
 | ------ | ---------------- | ----------------------------------------------------------- | ----------------------------------------------- |
-| POST   | `/auth/register` | 201 `{ id, email, role, createdAt }`                        | 400 cuerpo inválido · 409 correo ya registrado  |
-| POST   | `/auth/login`    | 200 `{ accessToken, user: { id, email, role, createdAt } }` | 400 cuerpo inválido · 401 `Invalid credentials` |
-| GET    | `/auth/me`       | 200 `{ id, email, role }` con JWT Bearer válido             | 401 token ausente, inválido o expirado          |
+| POST   | `/v1/auth/register` | 201 `{ id, email, role, createdAt }`                        | 400 cuerpo inválido · 409 correo ya registrado  |
+| POST   | `/v1/auth/login`    | 200 `{ accessToken, user: { id, email, role, createdAt } }` | 400 cuerpo inválido · 401 `Invalid credentials` |
+| GET    | `/v1/auth/me`       | 200 `{ id, email, role }` con JWT Bearer válido             | 401 token ausente, inválido o expirado          |
 
 Ambas rutas reciben `{ "email": string, "password": string }`. El correo se recorta y pasa a minúsculas; la contraseña debe tener entre 8 y 72 caracteres (bcrypt solo usa los primeros 72 bytes).
-`POST /enrollments` también requiere un JWT Bearer. Las rutas de lectura y cancelación de matrículas no se protegen en esta etapa.
+`POST /v1/enrollments` también requiere un JWT Bearer. Las rutas de lectura y cancelación de matrículas no se protegen en esta etapa.
 
 ## Sesión 18 · Verificación JWT y rutas protegidas
 
 | Método      | Ruta                                                    | Acceso                 |
 | ----------- | ------------------------------------------------------- | ---------------------- |
-| POST        | `/auth/register`                                        | Pública                |
-| POST        | `/auth/login`                                           | Pública                |
-| GET         | `/auth/me`                                              | Requiere JWT Bearer    |
-| POST        | `/enrollments`                                          | Requiere JWT Bearer    |
+| POST        | `/v1/auth/register`                                        | Pública                |
+| POST        | `/v1/auth/login`                                           | Pública                |
+| GET         | `/v1/auth/me`                                              | Requiere JWT Bearer    |
+| POST        | `/v1/enrollments`                                          | Requiere JWT Bearer    |
 | Otras rutas | Cursos, estudiantes y lectura/cancelación de matrículas | Públicas en esta etapa |
 
 La tabla y las decisiones de esta sección describen el cierre de la Sesión 18; la política vigente de cursos está en la Sesión 19.
@@ -284,7 +339,7 @@ La autenticación confirma la identidad, no los permisos: no se aplican roles ni
 - El login usa `bcrypt.compare`. Correo inexistente y contraseña incorrecta devuelven el mismo 401 para no revelar qué cuentas existen.
 - Después de validar las credenciales, el login emite un JWT de acceso con `sub` y `email`; el payload no contiene el hash ni la contraseña.
 - `JWT_SECRET` (mínimo 32 caracteres) y `JWT_EXPIRES_IN` (por defecto `15m`) se configuran mediante variables de entorno. Genera un secreto aleatorio para el `.env` local; no uses el valor de ejemplo ni lo subas a Git. El JWT está firmado, no cifrado: su payload se puede leer.
-- `GET /auth/me` valida el JWT Bearer y devuelve la identidad del token. `POST /enrollments` requiere autenticación; mantiene la validación del DTO y las reglas de existencia, estado activo y matrícula duplicada.
+- `GET /v1/auth/me` valida el JWT Bearer y devuelve la identidad del token. `POST /v1/enrollments` requiere autenticación; mantiene la validación del DTO y las reglas de existencia, estado activo y matrícula duplicada.
 - `users.email` tiene restricción `UNIQUE`. Si dos registros simultáneos pasan la comprobación previa, el error `23505` de PostgreSQL se traduce a 409 sin exponer detalles del motor.
 - `AuthModule` coordina el acceso y `UsersModule` administra la persistencia. `User` se mantiene separado de `Student`.
 - Todavía no hay autorización por roles: se agrega en la semana 10.
@@ -295,22 +350,22 @@ Para demostrar el flujo de JWT (Sesión 17):
 
 1. Inicia la API con `npm run start:dev`; no imprimas ni compartas el contenido de `.env`.
 2. Señala en `.env.example` los nombres `JWT_SECRET` y `JWT_EXPIRES_IN`. El primero debe tener al menos 32 caracteres y el segundo usa `15m` por defecto. Los valores reales se mantienen en el entorno local.
-3. Registra una cuenta de práctica o utiliza una cuenta existente mediante [`requests/auth.http`](requests/auth.http).
+3. Registra una cuenta de práctica o utiliza una cuenta existente mediante [`requests/v1/auth.http`](requests/v1/auth.http).
 4. Haz login. Explica que la respuesta contiene `accessToken` y un `user` sin contraseña ni hash. El payload JWT transporta `sub`, `email`, `role`, `iat` y `exp`; está firmado, no cifrado. No incluyas el token completo en capturas o evidencia pública.
-5. Ejecuta el login nombrado al inicio de [`requests/auth-jwt.http`](requests/auth-jwt.http). El cliente HTTP reutiliza su respuesta localmente en las solicitudes siguientes. Ejecuta `GET /auth/me`: debe responder 200 con la identidad.
+5. Ejecuta el login nombrado al inicio de [`requests/v1/auth-jwt.http`](requests/v1/auth-jwt.http). El cliente HTTP reutiliza su respuesta localmente en las solicitudes siguientes. Ejecuta `GET /v1/auth/me`: debe responder 200 con la identidad.
 6. Ejecuta las solicitudes sin encabezado y con el token alterado: ambas deben responder 401.
-7. Elige un estudiante y curso de práctica ya matriculados. Consulta su matrícula, intenta repetir `POST /enrollments` sin token (401), y vuelve a consultar para verificar que no cambió. Con token válido, un cuerpo DTO inválido responde 400; la combinación duplicada responde 409. Esto comprueba que la autenticación no omite los DTOs ni las reglas de negocio y que el intento rechazado no duplica datos.
-8. Revisa la estrategia Passport/JWT y el `JwtAuthGuard` compartido: `GET /auth/me` y `POST /enrollments` son las dos rutas protegidas de la práctica.
+7. Elige un estudiante y curso de práctica ya matriculados. Consulta su matrícula, intenta repetir `POST /v1/enrollments` sin token (401), y vuelve a consultar para verificar que no cambió. Con token válido, un cuerpo DTO inválido responde 400; la combinación duplicada responde 409. Esto comprueba que la autenticación no omite los DTOs ni las reglas de negocio y que el intento rechazado no duplica datos.
+8. Revisa la estrategia Passport/JWT y el `JwtAuthGuard` compartido: `GET /v1/auth/me` y `POST /v1/enrollments` son las dos rutas protegidas de la práctica.
 
 ## Sesión 19 · Roles, permisos y propiedad de cursos
 
-`User.role` usa el enum `admin`, `teacher` o `student` y las cuentas nuevas quedan como `student`. El rol se incluye en el JWT y en `GET /auth/me`; los tokens de sesiones anteriores que no tengan rol se consideran `student`. No se acepta un rol fuera del enum.
+`User.role` usa el enum `admin`, `teacher` o `student` y las cuentas nuevas quedan como `student`. El rol se incluye en el JWT y en `GET /v1/auth/me`; los tokens de sesiones anteriores que no tengan rol se consideran `student`. No se acepta un rol fuera del enum.
 
 | Acción                | Regla                                              | Resultado si no cumple                             |
 | --------------------- | -------------------------------------------------- | -------------------------------------------------- |
-| `POST /courses`       | Admin o docente; quien crea queda como propietario | 401 sin token, 403 para estudiante                 |
-| `PATCH /courses/:id`  | Admin o docente propietario                        | 401 sin token, 403 para estudiante o docente ajeno |
-| `DELETE /courses/:id` | Solo admin                                         | 401 sin token, 403 para cualquier otro rol         |
+| `POST /v1/courses`       | Admin o docente; quien crea queda como propietario | 401 sin token, 403 para estudiante                 |
+| `PATCH /v1/courses/:id`  | Admin o docente propietario                        | 401 sin token, 403 para estudiante o docente ajeno |
+| `DELETE /v1/courses/:id` | Solo admin                                         | 401 sin token, 403 para cualquier otro rol         |
 
 `JwtAuthGuard` comprueba primero identidad; `RolesGuard` aplica los metadatos de `@Roles()`. La modificación también valida en `CoursesService` que el `id` del usuario autenticado sea el propietario. Los cursos antiguos sin propietario solo los puede actualizar un admin. El propietario se asigna desde `req.user`, nunca desde el cuerpo del cliente.
 
@@ -330,13 +385,13 @@ En `development`, `synchronize` crea los campos y la relación de propiedad. En 
 
 La API permite únicamente los orígenes indicados por `CORS_ORIGINS` (separados por comas); por defecto, `http://localhost:5173`. Ajusta ese valor al origen real de tu frontend. Se permiten los métodos `GET`, `POST`, `PATCH`, `DELETE` y `OPTIONS`, y los encabezados `Content-Type` y `Authorization`. No se usa `*`. CORS solo limita qué sitios web pueden leer respuestas desde navegadores: no reemplaza JWT ni roles, y no bloquea solicitudes de Thunder Client, Postman o scripts. Thunder Client no es una herramienta para comprobar CORS desde un navegador.
 
-`ThrottlerGuard` limita el tráfico general a 20 solicitudes por minuto por IP observada por la API; `POST /auth/login` tiene un límite más estricto de 5 por minuto. Al superar el límite, la API responde `429 Too Many Requests` sin indicar si el correo o la contraseña eran correctos. La limitación predeterminada usa memoria del proceso; un despliegue con varias réplicas requiere almacenamiento compartido para aplicar un límite común. Detrás de un proxy, configura explícitamente la confianza del proxy antes de basar los límites en la IP original del cliente.
+`ThrottlerGuard` limita el tráfico general a 20 solicitudes por minuto por IP observada por la API; `POST /v1/auth/login` tiene un límite más estricto de 5 por minuto. Al superar el límite, la API responde `429 Too Many Requests` sin indicar si el correo o la contraseña eran correctos. La limitación predeterminada usa memoria del proceso; un despliegue con varias réplicas requiere almacenamiento compartido para aplicar un límite común. Detrás de un proxy, configura explícitamente la confianza del proxy antes de basar los límites en la IP original del cliente.
 
 En local se permite `http://localhost`. En producción todo el tráfico debe usar HTTPS/TLS, normalmente terminado por el proxy o balanceador. JWT, contraseñas y secretos deben transmitirse únicamente por HTTPS; los secretos se configuran en el entorno de despliegue y no se guardan en Git.
 
-Para verificar CORS con la página incluida en [`requests/cors-check.html`](requests/cors-check.html), abre una terminal en la raíz del proyecto y ejecuta `python -m http.server 5173 --bind 127.0.0.1 --directory requests`; abre `http://localhost:5173/cors-check.html` y pulsa `Probar GET /courses (público)`, que debe mostrar `HTTP 200`. Pulsa `Probar GET /auth/me (sin token)` para comprobar que un origen permitido sigue recibiendo `401` si falta la identidad. En otra terminal ejecuta `python -m http.server 5174 --bind 127.0.0.1 --directory requests` y abre la misma página en `http://localhost:5174/cors-check.html`; el navegador debe bloquear la lectura y mostrar el mensaje de error. CORS no impide que la solicitud llegue al servidor.
+Para verificar CORS con la página incluida en [`requests/cors-check.html`](requests/cors-check.html), abre una terminal en la raíz del proyecto y ejecuta `python -m http.server 5173 --bind 127.0.0.1 --directory requests`; abre `http://localhost:5173/cors-check.html` y pulsa `Probar GET /v1/courses (público)`, que debe mostrar `HTTP 200`. Pulsa `Probar GET /v1/auth/me (sin token)` para comprobar que un origen permitido sigue recibiendo `401` si falta la identidad. En otra terminal ejecuta `python -m http.server 5174 --bind 127.0.0.1 --directory requests` y abre la misma página en `http://localhost:5174/cors-check.html`; el navegador debe bloquear la lectura y mostrar el mensaje de error. CORS no impide que la solicitud llegue al servidor.
 
-Ejecuta `npm run test:throttling` para verificar localmente que las primeras cinco solicitudes al login pasan y la sexta devuelve `429`. En Thunder Client, una vez que pase un minuto o reinicies la API, también puedes enviar seis solicitudes `POST /auth/login` seguidas con un cuerpo válido para observar el mismo límite.
+Ejecuta `npm run test:throttling` para verificar localmente que las primeras cinco solicitudes al login pasan y la sexta devuelve `429`. En Thunder Client, una vez que pase un minuto o reinicies la API, también puedes enviar seis solicitudes `POST /v1/auth/login` seguidas con un cuerpo válido para observar el mismo límite.
 
 Usa solo cuentas y datos de práctica. El token puede aparecer en la respuesta del login del cliente HTTP; no lo muestres completo en evidencia pública ni lo copies al archivo.
 
@@ -371,7 +426,7 @@ Ejecuta la suite completa con `npm test -- --runInBand`; para revisar cobertura 
 ### Demostración de la regla protegida
 
 1. Ejecuta primero `npm test -- --runInBand`.
-2. En `src/courses/application/update-course.use-case.ts`, comenta temporalmente la condición de propiedad y el `throw new CourseOwnershipError()`. Ejecuta `npm test -- --runInBand src/courses/application/update-course.use-case.spec.ts`: la prueba de docente ajeno debe fallar porque ya no se rechaza la actualización.
+2. En `src/v1/courses/application/update-course.use-case.ts`, comenta temporalmente la condición de propiedad y el `throw new CourseOwnershipError()`. Ejecuta `npm test -- --runInBand src/v1/courses/application/update-course.use-case.spec.ts`: la prueba de docente ajeno debe fallar porque ya no se rechaza la actualización.
 3. Restaura la regla y vuelve a ejecutar `npm test -- --runInBand`. Si se borrara esa prueba, una regresión que permita a cualquier docente modificar cursos ajenos quedaría sin protección unitaria.
 
 ## Etapa 4 · Semana 13 · Pruebas e2e
@@ -382,12 +437,69 @@ Las pruebas e2e inician la aplicación NestJS y envían solicitudes HTTP con Sup
 2. Copia `.env.test.example` a `.env.test.local` y completa localmente la contraseña de PostgreSQL. Este archivo está ignorado por Git; no compartas ni confirmes sus credenciales.
 3. Ejecuta `npm run test:e2e -- --runInBand` dos veces. El entorno de pruebas solo permite la base `coursehub_test` y sincroniza allí el esquema.
 
-La suite comprueba la ruta pública `GET /courses`, la creación autenticada de un curso con rol docente y que `POST /courses` sin token responda `401`. La prueba de escritura elimina el curso y el usuario de prueba al terminar, por lo que las ejecuciones son repetibles.
+La suite comprueba la ruta pública `GET /v1/courses`, la creación autenticada de un curso con rol docente y que `POST /v1/courses` sin token responda `401`. La prueba de escritura elimina el curso y el usuario de prueba al terminar, por lo que las ejecuciones son repetibles.
 
-### Integración continua y revisión de dependencias
+## Etapa 4 · Semana 14 · OpenAPI y documentación de seguridad
 
-El flujo `.github/workflows/quality.yml` se ejecuta en cada `push` y `pull_request`. Instala desde `package-lock.json` con `npm ci`, ejecuta lint, pruebas unitarias, e2e contra un servicio PostgreSQL temporal y la compilación. En pull requests, Dependency Review bloquea nuevas dependencias con severidad moderada o superior; requiere que el repositorio sea público o tenga GitHub Advanced Security habilitado.
+La API usa versionado URI explícito: los endpoints de negocio están bajo `/v1`. En desarrollo y pruebas, Swagger UI está disponible en `http://localhost:3000/docs` y el documento OpenAPI en `http://localhost:3000/docs-json`; ambos describen el mismo conjunto de rutas. La interfaz no se publica cuando `NODE_ENV=production`.
 
-La auditoría local `npm audit` del 2026-11-24 reportó 33 vulnerabilidades en el árbol de dependencias (2 críticas, 7 altas, 22 moderadas y 2 bajas). No se aplicó `npm audit fix --force`, porque npm advierte que puede introducir cambios incompatibles. Dependency Review detecta vulnerabilidades introducidas por cambios en el pull request; los hallazgos preexistentes requieren una revisión y actualización planificadas.
+Los recursos Authentication, Courses, Enrollments y Students incluyen sus DTO, respuestas y errores HTTP relevantes. Las operaciones que realmente requieren JWT declaran el esquema Bearer; los endpoints protegidos de cursos documentan `401` y `403`. El formato de error coincide con `ApiExceptionFilter`.
 
-Se comprobó la señal de fallo con una expectativa incorrecta temporal: Jest terminó con código `1`. La prueba temporal se retiró; el conjunto completo volvió a pasar antes de integrar cambios.
+### Comprobar el contrato
+
+1. Inicia la API local con `npm run start:dev`.
+2. Abre `http://localhost:3000/docs` y señala el login, `GET /v1/courses` y `GET /v1/auth/me`. En `POST /v1/courses`, revisa el esquema `bearerAuth` y las respuestas `401` y `403`.
+3. Importa `postman/collections/coursehub-local.postman_collection.json` en Postman y selecciona el entorno `postman/environments/coursehub-local.postman_environment.json`.
+4. Completa `email` y `password` solo en las variables locales de Postman con una cuenta de práctica docente o administradora. Ejecuta las solicitudes en orden: registro de práctica, login, cursos públicos, identidad protegida, creación protegida y rechazo sin token. El token se guarda automáticamente como variable de entorno.
+5. No exportes ni confirmes un entorno que contenga contraseña o token. El archivo de entorno de ejemplo contiene valores sensibles vacíos.
+
+El conjunto e2e verifica `/docs-json`, la versión de OpenAPI, las rutas `/v1` y los requisitos de seguridad junto con las respuestas HTTP reales.
+
+## Sesión 28 · Versionado e integración con un cliente
+
+El versionado URI se configura antes de generar OpenAPI y usa `/v1` en los endpoints de negocio. La colección Postman importa solicitudes de registro y login, lectura pública, lectura protegida y escritura protegida. El registro genera un correo aleatorio `example.test` y una contraseña efímera para no guardar datos personales o credenciales en el repositorio.
+
+La solicitud de registro genera una cuenta estudiantil aleatoria en la base local y no la elimina automáticamente; ejecútala solo cuando quieras comprobar el registro. La solicitud final `Comprobar rechazo sin token (401)` desactiva explícitamente la autenticación y ejecuta `GET /v1/auth/me`. Sus pruebas verifican el estado HTTP `401` y el formato `{ statusCode, message, error }` que devuelve el filtro global. Para la escritura permitida, configura localmente una cuenta con rol docente o administrador.
+
+La prueba e2e también comprueba `403` cuando un estudiante autenticado intenta crear un curso. Ejecuta `npm run test:e2e -- --runInBand` para verificar el contrato y ambos resultados de autorización contra la base de pruebas.
+
+## Sesión 30 · Carga básica y extensión GraphQL
+
+### Hipótesis y límites de la prueba de carga
+
+Hipótesis de práctica: en el entorno local de Docker, una serie de 12 solicitudes a `GET /v1/courses`, con un máximo de dos solicitudes simultáneas, completa sin errores HTTP. El script registra los estados y las latencias mínima, media, p95 y máxima. Este resultado describe únicamente esta ejecución; no certifica capacidad ni rendimiento de producción.
+
+Ejecuta `npm run test:load`. El script tiene la URL de destino fija en `127.0.0.1`, realiza como máximo 12 solicitudes y aplica un timeout de cinco segundos; no permite dirigir la carga a servicios externos. La API limita solicitudes a 20 por minuto, por lo que espera al menos un minuto antes de repetir la medición. Guarda la salida JSON como evidencia junto con el entorno local utilizado.
+
+### Consulta GraphQL de cursos
+
+La extensión añade una consulta pública `courses` en `POST /graphql`, en paralelo al endpoint REST existente. Reutiliza `CoursesService`, devuelve como máximo los diez cursos de la primera página y solo expone `id`, `title`, `level` e `isPublished`. El límite global de solicitudes de la API también aplica a GraphQL; la introspección se desactiva en producción.
+
+Reconstruye el entorno local con `docker compose up --build -d` y comprueba la consulta en PowerShell:
+
+```powershell
+$graphqlBody = @{ query = '{ courses { id title level isPublished } }' } | ConvertTo-Json -Compress
+Invoke-RestMethod -Uri 'http://localhost:3000/graphql' -Method Post -ContentType 'application/json' -Body $graphqlBody
+```
+
+La respuesta debe incluir `data.courses`. La prueba del resolver verifica que se usan los valores de paginación por defecto y que la respuesta GraphQL no expone campos adicionales del modelo.
+
+Valida con `npm test -- --runInBand src/courses/graphql/courses.resolver.spec.ts`, `npm run build` y, con el entorno local iniciado, `npm run test:load`.
+
+## Sesión 31 · Revisión integral y corrección priorizada
+
+| Riesgo identificado | Impacto | Esfuerzo | Decisión |
+| ------------------- | ------- | -------- | -------- |
+| Pruebas unitarias de estudiantes no configuraban sus dependencias y la prueba de estado esperaba el texto predeterminado de NestJS | Alto | Bajo | Corregido en esta sesión con dobles de prueba y una expectativa alineada con el mensaje actual |
+| No hay un workflow de GitHub Actions que ejecute las validaciones en cada cambio | Alto | Medio | Pendiente; automatizar lint, pruebas y build |
+| No hay migraciones TypeORM para crear o actualizar el esquema en producción | Alto | Alto | Pendiente; Docker Compose sigue siendo un procedimiento de práctica local |
+
+La corrección seleccionada mantiene las reglas de negocio intactas: las pruebas de estudiantes ahora inyectan un servicio/repositorio simulado y verifican la delegación de filtros y el filtrado por estado activo. La prueba del controlador de estado espera el mensaje que la API devuelve actualmente.
+
+### Guion de demostración actualizado
+
+1. Ejecuta `npm test -- --runInBand` y muestra que la suite unitaria termina sin fallos.
+2. Ejecuta `npm run lint` y `npm run build` para mostrar las verificaciones estáticas y la compilación.
+3. Con PostgreSQL de pruebas y `.env.test.local` configurados, ejecuta `npm run test:e2e -- --runInBand`; muestra el acceso público, los rechazos `401`/`403` y la escritura permitida.
+4. Presenta `/docs` y la consulta GraphQL `courses`; explica que GraphQL reutiliza `CoursesService` y limita los campos expuestos.
+5. Expón los límites pendientes: no hay CI configurado ni migraciones de producción. No presentes el Compose local como despliegue de producción.

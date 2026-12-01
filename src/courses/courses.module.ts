@@ -10,6 +10,7 @@ import {
   UpdateCourseUseCase,
 } from './application/update-course.use-case';
 import { TypeOrmCourseUpdateRepository } from './infrastructure/typeorm-course-update.repository';
+import { CoursesResolver } from './graphql/courses.resolver';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { TypeOrmCourseUpdateRepository } from './infrastructure/typeorm-course-u
   controllers: [CoursesController],
   providers: [
     CoursesService,
+    CoursesResolver,
     UpdateCourseUseCase,
     {
       provide: COURSE_UPDATE_REPOSITORY,

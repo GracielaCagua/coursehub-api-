@@ -7,8 +7,8 @@
   </head>
   <body>
     <h1>Comprobación CORS de CourseHub</h1>
-    <button id="public-check">Probar GET /courses (público)</button>
-    <button id="protected-check">Probar GET /auth/me (sin token)</button>
+    <button id="public-check">Probar GET /v1/courses (público)</button>
+    <button id="protected-check">Probar GET /v1/auth/me (sin token)</button>
     <pre id="result">Pulsa un botón para probar CORS y autenticación.</pre>
     <script>
       const result = document.querySelector('#result');
@@ -26,10 +26,10 @@
 
       document
         .querySelector('#public-check')
-        .addEventListener('click', () => check('/courses'));
+        .addEventListener('click', () => check('/v1/courses'));
       document
         .querySelector('#protected-check')
-        .addEventListener('click', () => check('/auth/me'));
+        .addEventListener('click', () => check('/v1/auth/me'));
     </script>
   </body>
 </html>

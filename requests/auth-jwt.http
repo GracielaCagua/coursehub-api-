@@ -1,5 +1,5 @@
 # Demo account: register it first with requests/auth.http, or set existing practice credentials here.
-@baseUrl = http://localhost:3000
+@baseUrl = http://localhost:3000/v1
 @email = demo.semana8@example.com
 @password = 12345678
 @accessToken = {{loginPractica.response.body.$.accessToken}}

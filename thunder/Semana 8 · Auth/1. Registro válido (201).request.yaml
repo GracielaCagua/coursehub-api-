@@ -1,5 +1,5 @@
 $kind: http-request
-url: "{{baseUrl}}/auth/register"
+url: "{{baseUrl}}/v1/auth/register"
 method: POST
 headers:
   Content-Type: application/json
