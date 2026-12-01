@@ -1,8 +1,8 @@
 import { jest } from '@jest/globals';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
-import { Student } from './entities/student.entity';
 import { StudentsService } from './students.service';
+import { Student } from './entities/student.entity';
 
 describe('StudentsService', () => {
   let service: StudentsService;

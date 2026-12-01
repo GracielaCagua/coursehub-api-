@@ -15,7 +15,7 @@ describe('AppController', () => {
   });
 
   describe('root', () => {
-    it('returns the API status message', () => {
+    it('returns the CourseHub API status message', () => {
       expect(appController.getHello()).toBe(
         'CourseHub API esta en linea y funcionando correctamente',
       );
