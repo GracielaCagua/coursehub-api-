@@ -491,7 +491,7 @@ Valida con `npm test -- --runInBand src/courses/graphql/courses.resolver.spec.ts
 | Riesgo identificado | Impacto | Esfuerzo | Decisión |
 | ------------------- | ------- | -------- | -------- |
 | Pruebas unitarias de estudiantes no configuraban sus dependencias y la prueba de estado esperaba el texto predeterminado de NestJS | Alto | Bajo | Corregido en esta sesión con dobles de prueba y una expectativa alineada con el mensaje actual |
-| No hay un workflow de GitHub Actions que ejecute las validaciones en cada cambio | Alto | Medio | Pendiente; automatizar lint, pruebas y build |
+| Falta comprobar el workflow de GitHub Actions en esta rama | Alto | Bajo | Workflow añadido en `.github/workflows/quality.yml`; pendiente de ejecutar en GitHub Actions tras publicar la rama |
 | No hay migraciones TypeORM para crear o actualizar el esquema en producción | Alto | Alto | Pendiente; Docker Compose sigue siendo un procedimiento de práctica local |
 
 La corrección seleccionada mantiene las reglas de negocio intactas: las pruebas de estudiantes ahora inyectan un servicio/repositorio simulado y verifican la delegación de filtros y el filtrado por estado activo. La prueba del controlador de estado espera el mensaje que la API devuelve actualmente.
@@ -502,4 +502,25 @@ La corrección seleccionada mantiene las reglas de negocio intactas: las pruebas
 2. Ejecuta `npm run lint` y `npm run build` para mostrar las verificaciones estáticas y la compilación.
 3. Con PostgreSQL de pruebas y `.env.test.local` configurados, ejecuta `npm run test:e2e -- --runInBand`; muestra el acceso público, los rechazos `401`/`403` y la escritura permitida.
 4. Presenta `/docs` y la consulta GraphQL `courses`; explica que GraphQL reutiliza `CoursesService` y limita los campos expuestos.
-5. Expón los límites pendientes: no hay CI configurado ni migraciones de producción. No presentes el Compose local como despliegue de producción.
+5. Expón los límites pendientes: el workflow debe confirmarse en GitHub Actions y aún no hay migraciones de producción. No presentes el Compose local como despliegue de producción.
+
+## Sesión 32 · Demostración y defensa técnica
+
+### Guion de demostración
+
+1. **Problema y alcance:** CourseHub API permite gestionar cursos, estudiantes y matrículas. Los actores de práctica son estudiantes, docentes y administradores.
+2. **Arquitectura:** muestra `GET /v1/courses` desde el controlador al servicio y persistencia. Para la actualización de cursos, explica el flujo `CoursesController` → `UpdateCourseUseCase` → `CourseUpdateRepository` → adaptador TypeORM.
+3. **Seguridad:** inicia sesión con una cuenta de práctica. Explica que `401` significa que falta una identidad válida y `403` que la identidad autenticada no tiene permiso. Demuestra rechazo sin token y rechazo de rol insuficiente; no muestres tokens.
+4. **Calidad:** ejecuta `npm test -- --runInBand` y `npm run test:e2e -- --runInBand`; señala además que GitHub Actions ejecuta lint, pruebas unitarias, e2e y build. El resultado remoto se confirma después de publicar la rama.
+5. **Contrato y operación:** abre `/docs`, enseña la configuración de ejemplo sin valores reales y ejecuta el entorno local reproducible con `docker compose up --build -d`.
+6. **Extensión y límite:** demuestra `POST /graphql` con `{ courses { id title level isPublished } }`. La consulta reutiliza el servicio existente y solo expone esos campos. Declara que aún no hay migraciones de producción y prioriza agregarlas antes de un despliegue real.
+
+Usa cuentas y datos de práctica. Si falla Docker o la conexión local, muestra las capturas y resultados guardados como contingencia, aclarando que no sustituyen una demostración en vivo.
+
+### Respuestas para la defensa
+
+- **¿Por qué la regla de actualización vive en un caso de uso?** Mantiene autorización y regla de negocio fuera del controlador HTTP y de TypeORM; se prueba con un repositorio simulado.
+- **¿Cuál es la diferencia entre `401` y `403`?** `401` indica que no se autenticó una identidad válida; `403` indica que la identidad sí existe, pero no tiene permiso para esa operación.
+- **¿Qué prueba detecta una regresión importante?** La prueba unitaria de propiedad rechaza a un docente ajeno; las e2e comprueban el acceso público, el rechazo sin token y el permiso por rol.
+- **¿Cómo puede iniciar otra persona la aplicación sin recibir secretos?** Copia `.env.example` a `.env`, agrega credenciales locales propias y ejecuta Compose; `.env` no se publica.
+- **¿Cuál es el límite técnico y la mejora prioritaria?** No hay migraciones TypeORM para producción; la siguiente mejora es crear y probar migraciones antes de desplegar contra una base nueva.
